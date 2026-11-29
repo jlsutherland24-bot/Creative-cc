@@ -201,6 +201,10 @@ button{cursor:pointer}
   <div class="sec"><h3>Import files</h3><p>Word (.docx), Excel (.xlsx, .csv), text and Markdown files become notes. A backup .json restores notes.</p>
   <input type="file" id="imp" multiple accept=".docx,.xlsx,.xls,.csv,.txt,.md,.json"></div>
   <div class="sec"><h3>Export</h3><div class="row"><button class="pill" id="xword">All notes as Word</button><button class="pill" id="xxls">All notes as Excel</button><button class="pill" id="xzip">Backup zip</button></div></div>
+  <div class="sec"><h3>Google Drive backup</h3><p>Saves a backup of your notes and a copy of your attachments to a "Creative CC" folder in your own Google Drive. The app can only see files it creates there. Vault notes are never included.</p>
+  <label class="l" for="gid">Google client ID</label><input type="text" id="gid" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off">
+  <div class="row"><button class="pill pri" id="gconn">Connect Google Drive</button><button class="pill" id="gbak">Back up now</button><button class="pill" id="gfree">Free up Cloudflare space</button></div>
+  <div class="st" id="gst" aria-live="polite"></div></div>
   <div class="sec"><h3>Proof of authorship</h3><p>Each note gets a SHA-256 fingerprint. Your server records when it first saw each fingerprint and never changes it. This is supporting evidence of when your words existed, not a legal registration.</p>
   <div class="row"><button class="pill" id="pstamp">Stamp all notes</button><button class="pill" id="pfile">Download proof file</button></div></div>
   <p style="margin-top:16px;font-size:12px">Notes in the Vault space never leave the device they are on.</p>
@@ -352,7 +356,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#lb').hidden){$('#lb'
 const mcache=new Map();
 const kindOf=t=>/^image\//.test(t)?'image':/^video\//.test(t)?'video':/^audio\//.test(t)?'audio':'file';
 const human=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
-async function mediaURL(m){if(mcache.has(m.id))return mcache.get(m.id);const r=await apiRaw('/media/'+m.id);const u=URL.createObjectURL(await r.blob());mcache.set(m.id,u);return u}
+async function mediaURL(m){if(mcache.has(m.id))return mcache.get(m.id);let blob;try{if(m.freed)throw new Error('freed');blob=await (await apiRaw('/media/'+m.id)).blob()}catch(e){if(!m.drive)throw e;blob=await gDownload(m.drive)}const u=URL.createObjectURL(blob);mcache.set(m.id,u);return u}
 function compressImage(file,maxPx=2000,q=.86){return new Promise(res=>{if(!/^image\/(jpeg|png|webp)$/.test(file.type)){res(file);return}const img=new Image(),u=URL.createObjectURL(file);
   img.onload=()=>{URL.revokeObjectURL(u);const s=Math.min(1,maxPx/Math.max(img.width,img.height));if(s===1&&file.size<1.5e6){res(file);return}const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>res(b||file),'image/jpeg',q)};img.onerror=()=>res(file);img.src=u})}
 async function uploadFile(n,file,nameOverride){
@@ -486,8 +490,62 @@ $('#pfile').onclick=async()=>{const s=$('#ss');if(!needLib('The Excel exporter',
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Fingerprints');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(how),'How to verify');
   dl(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/octet-stream'}),'Authorship-Proof-'+today()+'.xlsx');s.textContent='Saved '+rows.length+' fingerprints.';s.className='st ok'};
 
+/* ---------- Google Drive backup and overflow (drive.file scope) ---------- */
+const GAPI='https://www.googleapis.com/';
+let gTok=null,gExp=0;
+function gStatus(m,c){const e=$('#gst');if(!e)return;if(m==null){m=prefs.glast?'Last backup: '+new Date(prefs.glast).toLocaleString():(prefs.gid?'Not connected yet.':'');c=''}e.textContent=m;e.className='st '+(c||'')}
+function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const t=document.createElement('script');t.src='https://accounts.google.com/gsi/client';t.onload=res;t.onerror=()=>rej(new Error('Could not load Google sign-in. Check your connection.'));document.head.appendChild(t)})}
+async function gToken(){
+  if(gTok&&Date.now()<gExp-60000)return gTok;
+  if(!prefs.gid)throw new Error('Paste your Google client ID first.');
+  await loadGIS();
+  return new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:prefs.gid,scope:'https://www.googleapis.com/auth/drive.file',
+    callback:r=>{if(r.error)return rej(new Error(r.error_description||r.error));gTok=r.access_token;gExp=Date.now()+(r.expires_in||3600)*1000;res(gTok)},
+    error_callback:e=>rej(new Error('Google sign-in was closed or blocked ('+(e&&e.type||'error')+').'))});tc.requestAccessToken({prompt:''})})
+}
+async function gApi(path,opts){const t=await gToken();const r=await fetch(path.startsWith('http')?path:GAPI+path,Object.assign({},opts,{headers:Object.assign({Authorization:'Bearer '+t},(opts&&opts.headers)||{})}));if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('Drive '+r.status+(m?': '+m:''))}return r}
+async function gFolder(name,parent){
+  const q="name='"+name.replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and trashed=false"+(parent?" and '"+parent+"' in parents":'');
+  const f=await (await gApi('drive/v3/files?fields=files(id)&q='+encodeURIComponent(q))).json();if(f.files&&f.files[0])return f.files[0].id;
+  const c=await (await gApi('drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:parent?[parent]:undefined})})).json();return c.id}
+async function gUpload(name,blob,folder){const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({name,parents:[folder]})],{type:'application/json'}));fd.append('file',blob);
+  return (await (await gApi('upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd})).json()).id}
+async function gFolders(){if(!prefs.gf||!prefs.gf.root){const root=await gFolder('Creative CC');prefs.gf={root,backups:await gFolder('Backups',root),media:await gFolder('Media',root)};wr(PKEY,prefs)}return prefs.gf}
+async function gDownload(id){return (await gApi('drive/v3/files/'+id+'?alt=media')).blob()}
+$('#gconn').onclick=async()=>{prefs.gid=$('#gid').value.trim();wr(PKEY,prefs);try{gStatus('Opening Google sign-in...');await gToken();await gFolders();gStatus('Connected. Your folder "Creative CC" is ready in Drive.','ok')}catch(e){gStatus(e.message,'bad')}};
+$('#gbak').onclick=async()=>{
+  prefs.gid=$('#gid').value.trim();wr(PKEY,prefs);
+  try{
+    gStatus('Connecting to Drive...');const F=await gFolders();const live=liveNotes().filter(n=>!n.vault);const day=today();
+    gStatus('Uploading notes backup...');
+    const data=live.map(n=>Object.assign({},n,{fp:undefined}));
+    await gUpload('Creative-CC-notes-'+day+'.json',new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),F.backups);
+    if(window.JSZip){const z=new JSZip();const used={};
+      live.forEach(n=>{const dir='Notes/'+fname((n.space||'Notes').replace('&','and'));const k=dir+'/'+fname(n.title).toLowerCase();used[k]=(used[k]||0)+1;
+        z.file(dir+'/'+fname(n.title)+(used[k]>1?' ('+used[k]+')':'')+'.md','# '+n.title+'\n\n'+(n.body||'')+'\n')});
+      await gUpload('Creative-CC-notes-readable-'+day+'.zip',await z.generateAsync({type:'blob'}),F.backups)}
+    let copied=0,failed=0;const todo=[];live.forEach(n=>(n.media||[]).forEach(m=>{if(!m.drive)todo.push([n,m])}));
+    for(let i=0;i<todo.length;i++){const [n,m]=todo[i];gStatus('Copying attachment '+(i+1)+' of '+todo.length+': '+m.name);
+      try{const blob=await (await apiRaw('/media/'+m.id)).blob();const id=await gUpload(m.id+'-'+fname(m.name),blob,F.media);
+        const cur=notes.get(n.id)||n;save(cur,{media:(cur.media||[]).map(x=>x.id===m.id?Object.assign({},x,{drive:id}):x)});copied++}catch(e){failed++}}
+    prefs.glast=Date.now();wr(PKEY,prefs);
+    gStatus('Backed up '+live.length+' notes'+(todo.length?' and copied '+copied+' attachment'+(copied===1?'':'s')+(failed?' ('+failed+' failed)':''):'')+' to Google Drive.','ok');
+  }catch(e){gStatus(e.message,'bad')}
+};
+$('#gfree').onclick=async()=>{
+  const items=[];liveNotes().forEach(n=>(n.media||[]).forEach(m=>{if(m.drive&&!m.freed)items.push([n,m])}));
+  if(!items.length){gStatus('Nothing to free yet. Run Back up now first so attachments are copied to Drive.','bad');return}
+  if(!confirm('Remove '+items.length+' attachment'+(items.length===1?'':'s')+' from Cloudflare? Each one stays in your Google Drive and still opens in the app.'))return;
+  let done=0;
+  try{for(const [n,m] of items){gStatus('Checking Drive copy '+(done+1)+' of '+items.length+'...');
+      await gApi('drive/v3/files/'+m.drive+'?fields=id,size');
+      await apiRaw('/media/'+m.id,{method:'DELETE'});mcache.delete(m.id);
+      const cur=notes.get(n.id)||n;save(cur,{media:(cur.media||[]).map(x=>x.id===m.id?Object.assign({},x,{freed:true}):x)});done++}
+    gStatus('Freed '+done+' attachment'+(done===1?'':'s')+' from Cloudflare. They now live in Google Drive.','ok')}
+  catch(e){gStatus('Stopped after '+done+': '+e.message,'bad')}
+};
 /* ---------- settings ---------- */
-function openSettings(){$('#cu').value=cfg.url||'';$('#ck').value=cfg.key||'';$('#atx').checked=!!prefs.autoTx;$('#ss').textContent='';$('#ov').hidden=false;$('#cu').focus()}
+function openSettings(){$('#gid').value=prefs.gid||'';gStatus();$('#cu').value=cfg.url||'';$('#ck').value=cfg.key||'';$('#atx').checked=!!prefs.autoTx;$('#ss').textContent='';$('#ov').hidden=false;$('#cu').focus()}
 $('#gear').onclick=openSettings;$('#cl').onclick=()=>{$('#ov').hidden=true};
 $('#ov').onclick=e=>{if(e.target.id==='ov')$('#ov').hidden=true};
 $('#atx').onchange=e=>{prefs.autoTx=e.target.checked;wr(PKEY,prefs)};
