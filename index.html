@@ -157,7 +157,7 @@ html.locked #app,html.locked #ov,html.locked #alarm,html.locked #lchoose{visibil
   #app{padding-bottom:0}
   .ttl{font-size:23px}
   .edtop .back{display:inline-block}
-  .ed:not(.more) .meta,.ed:not(.more) #epin,.ed:not(.more) .tb>*:not(#edict):not(.dstat){display:none}
+  .ed:not(.more) .meta,.ed:not(.more) #epin,.ed:not(.more) .tb>*:not(#edict):not(#etidy):not(#epolish):not(#eundo):not(.live):not(.dstat){display:none}
   .edtop .grow{flex:1}
   body.typing .top,body.typing .bar{display:none}
   body.typing .pane{inset:0}
@@ -203,6 +203,20 @@ html.locked #app,html.locked #ov,html.locked #alarm,html.locked #lchoose{visibil
 .lb img{max-width:100%;max-height:100%;border-radius:8px}
 .txt{min-height:120px}
 .meta .ok{color:var(--grn)}
+.ib[hidden]{display:none!important}
+#vrec{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;color:#fff}
+#vrec video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
+#vrec video.mirror{transform:scaleX(-1)}
+#vrec .vt{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font:600 18px var(--f-m);text-shadow:0 1px 4px #000}
+#vrec .vm{flex:1;display:grid;place-items:center;text-align:center;background:#050607}
+#vrec .vdot{width:22px;height:22px;border-radius:50%;background:#e5484d;margin:0 auto 14px;animation:vp 1.2s infinite}
+@keyframes vp{50%{opacity:.25}}
+#vrec .vtt{font:600 44px var(--f-m)}
+#vrec .vbar{display:flex;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:#050607}
+#vrec .big{flex:1;height:54px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);color:#fff;font:600 15px var(--f-b)}
+#vrec .big.rec{background:#e5484d;border-color:#e5484d}
+#vrec .big[hidden]{display:none}
+@media (max-width:520px){#spark{display:none}.pills .pill{padding:0 11px;letter-spacing:.08em;white-space:nowrap}.pills{gap:6px;flex-wrap:nowrap}.top .chip{white-space:nowrap}}
 </style></head><body>
 <div id="app">
   <header class="top">
@@ -221,6 +235,7 @@ html.locked #app,html.locked #ov,html.locked #alarm,html.locked #lchoose{visibil
       <span class="chip" id="sync">Local</span>
       <button class="pill" id="spark" title="Open a random idea">Spark</button>
       <button class="pill" id="newlist">+ List</button>
+      <button class="pill" id="newrec" title="Record a voice or video entry">● Record</button>
       <button class="pill pri" id="new">+ New</button>
     </div>
   </header>
@@ -269,14 +284,24 @@ html.locked #app,html.locked #ov,html.locked #alarm,html.locked #lchoose{visibil
   <div class="row"><button class="pill pri" id="csave">Connect and sync</button><button class="pill" id="cnow">Sync now</button><button class="pill" id="cl">Close</button></div>
   <div class="st" id="ss" aria-live="polite"></div></div>
   <div class="sec"><h3>Voice</h3><label class="chk"><input type="checkbox" id="atx"> Transcribe voice recordings automatically with Whisper</label>
+  <label class="chk"><input type="checkbox" id="atidy"> Automatically tidy dictation and voice transcripts</label>
+  <label class="chk"><input type="checkbox" id="aspoken"> Understand spoken punctuation (say "comma", "period", "new line")</label>
   <p style="margin-top:8px">Dictate types as you speak using your browser's speech tool. Record saves the audio and adds a transcript to the note.</p></div>
   <div class="sec"><h3>Import files</h3><p>Word (.docx), Excel (.xlsx, .csv), text and Markdown files become notes. A backup .json restores notes.</p>
-  <input type="file" id="imp" multiple accept=".docx,.xlsx,.xls,.csv,.txt,.md,.json"></div>
+  <input type="file" id="imp" multiple accept=".docx,.xlsx,.xls,.csv,.txt,.md,.json,.naenc"></div>
   <div class="sec"><h3>Export</h3><div class="row"><button class="pill" id="xword">All notes as Word</button><button class="pill" id="xxls">All notes as Excel</button><button class="pill" id="xzip">Backup zip</button></div></div>
   <div class="sec"><h3>Google Drive backup</h3><p>Saves a backup of your notes and a copy of your attachments to a "Note Arc" folder in your own Google Drive. The app can only see files it creates there. Vault notes are never included.</p>
   <label class="l" for="gid">Google client ID</label><input type="text" id="gid" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off">
-  <div class="row"><button class="pill pri" id="gconn">Connect Google Drive</button><button class="pill" id="gbak">Back up now</button><button class="pill" id="gfree">Free up Cloudflare space</button></div>
-  <div class="st" id="gst" aria-live="polite"></div></div>
+  <div class="row"><button class="pill pri" id="gconn">Connect Google Drive</button><button class="pill" id="gredir">Full-page sign-in</button><button class="pill" id="gbak">Back up now</button><button class="pill" id="gfree">Free up Cloudflare space</button></div>
+  <div class="st" id="gst" aria-live="polite"></div><p style="color:var(--dim);font-size:12px;margin:6px 0 0">If the pop-up is blocked, use Full-page sign-in. In Google Cloud, add this exact address under Authorized redirect URIs: <span id="gru" style="word-break:break-all"></span></p></div>
+  <div class="sec"><h3>Privacy and encryption</h3><p>With encryption on, your notes and attachments are scrambled on this device with a passphrase only you know, before they go to the server or a Drive backup. Nobody else can read them.</p>
+  <div class="st" id="encst"></div>
+  <input type="password" id="enpw" placeholder="Passphrase" autocomplete="new-password" style="margin-top:8px"><input type="password" id="enpw2" placeholder="Type the passphrase again" autocomplete="new-password" style="margin-top:8px">
+  <div class="row"><button class="pill pri" id="enon">Turn on encryption</button><button class="pill pri" id="enunlock" hidden>Unlock</button><button class="pill" id="enmedia" hidden>Encrypt attachments</button><button class="pill" id="encheck" hidden>Check server</button></div>
+  <div class="st" id="ess" aria-live="polite"></div><p id="perst" style="color:var(--dim);font-size:12px;margin:6px 0 0"></p>
+  <h3 style="margin-top:14px">Set up another device</h3><p>Makes a private link that fills in the sync address and key on a new phone or computer. You still type your passphrase there.</p>
+  <div class="row"><button class="pill" id="pairbtn">Pair another device</button></div>
+  <div id="pairbox" hidden><input type="text" id="pairlink" readonly style="margin-top:8px"><div class="row"><button class="pill" id="paircopy">Copy link</button><button class="pill" id="pairshare">Share</button></div><p style="color:var(--dim);font-size:12px;margin:6px 0 0">Anyone with this link can connect to your sync server, so send it only to yourself and delete the message afterwards.</p></div></div>
   <div class="sec"><h3>Proof of authorship</h3><p>Each note gets a SHA-256 fingerprint. Your server records when it first saw each fingerprint and never changes it. This is supporting evidence of when your words existed, not a legal registration.</p>
   <div class="row"><button class="pill" id="pstamp">Stamp all notes</button><button class="pill" id="pfile">Download proof file</button></div></div>
   <p style="margin-top:16px;font-size:12px">Notes in the Vault space never leave the device they are on.</p>
@@ -313,7 +338,7 @@ async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 const fpText=n=>n.title+'\n'+(n.body||'');
 let fpT={};
 function fingerprintSoon(n){clearTimeout(fpT[n.id]);fpT[n.id]=setTimeout(async()=>{try{const h=await sha(fpText(n));if(h!==n.fp){n.fp=h;n.stampAt=0}
-  if(!n.vault)stampQ[n.id]={hash:h,note_id:n.id,title:n.title.slice(0,120),chars:fpText(n).length};persist();if(view.sel===n.id)renderMeta(n)}catch(e){}},1500)}
+  if(!n.vault)stampQ[n.id]={hash:h,note_id:n.id,title:prefs.encOn?'':n.title.slice(0,120),chars:fpText(n).length};persist();if(view.sel===n.id)renderMeta(n)}catch(e){}},1500)}
 
 /* ---------- sync with the Cloudflare Worker ---------- */
 const synced=()=>cfg.url&&cfg.key;
@@ -329,7 +354,7 @@ async function postStamps(){
 }
 async function backfillStamps(){
   let any=false;
-  for(const n of notes.values()){if(n.vault||n.deleted||n.stampAt||stampQ[n.id])continue;const h=await sha(fpText(n));n.fp=h;stampQ[n.id]={hash:h,note_id:n.id,title:n.title.slice(0,120),chars:fpText(n).length};any=true}
+  for(const n of notes.values()){if(n.vault||n.deleted||n.stampAt||stampQ[n.id])continue;const h=await sha(fpText(n));n.fp=h;stampQ[n.id]={hash:h,note_id:n.id,title:prefs.encOn?'':n.title.slice(0,120),chars:fpText(n).length};any=true}
   if(any)await postStamps();
 }
 let syncing=false;
@@ -338,13 +363,25 @@ async function syncNow(){
   if(syncing)return;syncing=true;setSync('busy');
   try{
     const ids=[...dirty].filter(id=>notes.has(id)&&!notes.get(id).vault);
-    for(let i=0;i<ids.length;i+=100){const batch=ids.slice(i,i+100).map(id=>notes.get(id));await api('/sync/notes',{method:'POST',body:JSON.stringify({notes:batch})});batch.forEach(n=>dirty.delete(n.id))}
+    await encReady;
+    for(let i=0;i<ids.length;i+=100){const batch=ids.slice(i,i+100).map(id=>notes.get(id));let wire;
+      try{wire=await Promise.all(batch.map(toWire))}catch(e){if(e.message==='LOCKED'){ENC.needKey=true;setSync('err','Enter your passphrase in Settings');$('#sync').textContent='Locked';encUI();askPass();return}throw e}
+      await api('/sync/notes',{method:'POST',body:JSON.stringify({notes:wire})});batch.forEach(n=>dirty.delete(n.id))}
     [...dirty].forEach(id=>{const n=notes.get(id);if(!n||n.vault)dirty.delete(id)});
     await postStamps();
-    let cursor=rd(CUR,0),more=true,got=0;
+    let cursor=rd(CUR,0),more=true,got=0,locked=false;
     while(more){const r=await api('/sync/notes?since='+cursor);
-      r.notes.forEach(rn=>{const l=notes.get(rn.id);if(!l||(rn.updated||0)>(l.updated||0)){notes.set(rn.id,Object.assign({},l&&l.vault?{vault:true}:{},l&&l.stampAt?{fp:l.fp,stampAt:l.stampAt}:{},rn));got++}});
+      for(const rn0 of r.notes){
+        if(rn0.id==='__enc'){if(rn0.encmeta&&rn0.encmeta.salt){prefs.encSalt=rn0.encmeta.salt;prefs.encOn=true;wr(PKEY,prefs)}continue}
+        let rn=rn0,plainWhileEnc=false;
+        if(rn.enc){if(!ENC.key){locked=true;continue}try{rn=await decObj(rn)}catch(e){ENC.key=null;idbDel('key');locked=true;continue}}
+        else if(prefs.encOn&&ENC.key)plainWhileEnc=true;
+        const l=notes.get(rn.id);
+        if(!l||(rn.updated||0)>(l.updated||0)){notes.set(rn.id,Object.assign({},l&&l.vault?{vault:true}:{},l&&l.stampAt?{fp:l.fp,stampAt:l.stampAt}:{},rn));got++;
+          if(plainWhileEnc){const nn=notes.get(rn.id);nn.updated=(nn.updated||0)+1;dirty.add(nn.id)}}}
+      if(locked)break;
       cursor=r.cursor||cursor;more=!!r.more}
+    if(locked){ENC.needKey=true;wr(KEY,[...notes.values()]);wr(DKEY,[...dirty]);setSync('err','Enter your passphrase in Settings');$('#sync').textContent='Locked';encUI();askPass();return got}
     await backfillStamps();
     wr(CUR,cursor);wr(KEY,[...notes.values()]);wr(DKEY,[...dirty]);wr(SKEY,stampQ);
     setSync('ok','Last sync '+new Date().toLocaleTimeString());renderRail();renderList();const ed=$('#editor');if(!(ed&&ed.contains(document.activeElement))&&!document.body.classList.contains('typing')&&!recording())renderEditor();return got;
@@ -353,7 +390,7 @@ async function syncNow(){
 function schedulePush(){clearTimeout(pushT);if(synced()){setSync('pend');pushT=setTimeout(syncNow,2500)}else setSync('off','Open Settings to connect sync')}
 
 /* ---------- keyboard / viewport ---------- */
-function recording(){return false}
+function recording(){return !!(mrec||vrec||vstream)}
 (function(){const vv=window.visualViewport;let baseH=vv?vv.height:innerHeight;
  const isT=e=>e&&e.matches&&e.matches('#editor input,#editor textarea');
  const mob=()=>matchMedia('(max-width:900px)').matches;
@@ -404,20 +441,20 @@ function renderEditor(){
   <button class="ib ${n.pinned?'on':''}" id="epin">${n.pinned?'Pinned':'Pin'}</button>${n.deleted?'<button class="ib" id="erest">Restore</button>':'<button class="ib danger" id="edel">Trash</button>'}<button class="ib more" id="emore" aria-label="More options">⋯</button></div>
   <input class="ttl" id="ett" value="${esc(n.title)}" aria-label="Title" ${ro}>
   <div class="meta" id="emeta">${metaHTML(n)}</div>
-  ${n.deleted?'':`<div class="tb"><button class="ib mic" id="edict" title="Speak and your words are typed into the note">● Dictate</button><button class="ib" id="erec" title="Record a voice note and attach it">Record</button><button class="ib" id="eatt" title="Attach photos, video, audio or files">Attach</button><button class="ib" id="ecam" title="Take a photo">Photo</button><button class="ib" id="eword" title="Save this note as a Word file">Word</button><button class="ib" id="ecopy">Copy</button><span class="dstat" id="dstat" aria-live="polite"></span></div>`}
+  ${n.deleted?'':`<div class="tb"><button class="ib mic" id="edict" title="Speak and your words are typed into the note">● Dictate</button><button class="ib" id="erec" title="Record a voice note and attach it">Voice</button><button class="ib" id="evid" title="Record a video and attach it">Video</button><button class="ib" id="etidy" title="Fix punctuation, capitals and common typos">Tidy</button><button class="ib" id="eundo" hidden>Undo tidy</button><button class="ib" id="epolish" title="Let AI fix spelling and grammar">AI polish</button><button class="ib" id="eatt" title="Attach photos, video, audio or files">Attach</button><button class="ib" id="ecam" title="Take a photo">Photo</button><button class="ib" id="eword" title="Save this note as a Word file">Word</button><button class="ib" id="ecopy">Copy</button><span class="dstat" id="dstat" aria-live="polite"></span></div>`}
   <textarea class="txt" id="etx" aria-label="Note text" placeholder="Start writing, or press Dictate and talk..." ${ro}>${esc(n.body||'')}</textarea>
   <div class="atts" id="atts"></div></div>`;
   $('#eback').onclick=()=>{document.activeElement&&document.activeElement.blur();go('list')};
   $('#emore').onclick=()=>$('#editor .ed').classList.toggle('more');
   $('#ett').oninput=e=>{save(n,{title:e.target.value||'Untitled'});const b=document.querySelector(`.note[data-id="${n.id}"] h3 span`);if(b)b.textContent=n.title};
-  $('#etx').oninput=e=>{save(n,{body:e.target.value});$('#ew').textContent=n.w+' words'};
+  $('#etx').oninput=e=>{lastTidy=null;showUndo(false);save(n,{body:e.target.value});$('#ew').textContent=n.w+' words'};
   $('#esp').onchange=e=>{save(n,{space:e.target.value,vault:e.target.value==='Vault'});renderRail();renderList()};
   $('#epin').onclick=()=>{save(n,{pinned:!n.pinned});render()};
   const d=$('#edel');if(d)d.onclick=()=>{save(n,{deleted:true});view.sel=null;render();go('list')};
   const r=$('#erest');if(r)r.onclick=()=>{save(n,{deleted:false});render()};
   if(!n.deleted){
     $('#ecopy').onclick=async()=>{try{await navigator.clipboard.writeText(n.title+'\n\n'+n.body);$('#ecopy').textContent='Copied'}catch(e){$('#etx').select()}};
-    $('#edict').onclick=()=>toggleDictate(n);$('#erec').onclick=()=>toggleRecord(n);
+    $('#edict').onclick=()=>toggleDictate(n);$('#erec').onclick=()=>toggleRecord(n);$('#evid').onclick=()=>startVideo(n,'environment');$('#etidy').onclick=()=>tidyNote(n);$('#eundo').onclick=undoTidy;{const pb=$('#epolish');if(pb)pb.onclick=()=>polishNote(n)}
     $('#eatt').onclick=()=>pickFiles(n,false);$('#ecam').onclick=()=>pickFiles(n,true);
     $('#eword').onclick=async()=>{dl(await docxBlob([n]),fname(n.title)+'.docx')};
   }
@@ -553,7 +590,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#lb').hidden){$('#lb'
 const mcache=new Map();
 const kindOf=t=>/^image\//.test(t)?'image':/^video\//.test(t)?'video':/^audio\//.test(t)?'audio':'file';
 const human=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
-async function mediaURL(m){if(mcache.has(m.id))return mcache.get(m.id);let blob;try{if(m.freed)throw new Error('freed');blob=await (await apiRaw('/media/'+m.id)).blob()}catch(e){if(!m.drive)throw e;blob=await gDownload(m.drive)}const u=URL.createObjectURL(blob);mcache.set(m.id,u);return u}
+async function mediaURL(m){if(mcache.has(m.id))return mcache.get(m.id);let blob;try{if(m.freed)throw new Error('freed');blob=await (await apiRaw('/media/'+m.id)).blob()}catch(e){if(!m.drive)throw e;blob=await gDownload(m.drive)}if(m.enc||await isEncBlob(blob))blob=await decBlob(blob,m.type);const u=URL.createObjectURL(blob);mcache.set(m.id,u);return u}
 function compressImage(file,maxPx=2000,q=.86){return new Promise(res=>{if(!/^image\/(jpeg|png|webp)$/.test(file.type)){res(file);return}const img=new Image(),u=URL.createObjectURL(file);
   img.onload=()=>{URL.revokeObjectURL(u);const s=Math.min(1,maxPx/Math.max(img.width,img.height));if(s===1&&file.size<1.5e6){res(file);return}const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>res(b||file),'image/jpeg',q)};img.onerror=()=>res(file);img.src=u})}
 async function uploadFile(n,file,nameOverride){
@@ -562,8 +599,10 @@ async function uploadFile(n,file,nameOverride){
   let blob=file.type.startsWith('image/')?await compressImage(file):file;
   const type=blob.type||file.type||'application/octet-stream';const name=nameOverride||file.name||'file';
   const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  await apiRaw('/media?id='+id,{method:'POST',body:blob,headers:{'Content-Type':type,'X-File-Name':encodeURIComponent(name)}});
-  const m={id,name,type,size:blob.size,kind:kindOf(type),added:Date.now()};
+  await encReady;let wb=blob,wt=type,wn=name,enc=0;
+  if(prefs.encOn){if(!ENC.key){if(st)st.textContent='';throw new Error('Unlock your notes with your passphrase first (Settings).')}wb=await encBlob(blob);wt='application/octet-stream';wn='file';enc=1}
+  await apiRaw('/media?id='+id,{method:'POST',body:wb,headers:{'Content-Type':wt,'X-File-Name':encodeURIComponent(wn)}});
+  const m=Object.assign({id,name,type,size:blob.size,kind:kindOf(type),added:Date.now()},enc?{enc:1}:{});
   mcache.set(id,URL.createObjectURL(blob));
   save(n,{media:(n.media||[]).concat([m])});if(st)st.textContent='';renderAtts(n);renderList();return m;
 }
@@ -580,7 +619,7 @@ async function renderAtts(n){
       else if(m.kind==='video')av.innerHTML=`<video src="${u}" controls preload="metadata" playsinline></video>`;
       else if(m.kind==='audio')av.innerHTML=`<audio src="${u}" controls preload="metadata"></audio>`;
       else av.innerHTML=`<a class="pill" href="${u}" download="${esc(m.name)}">Open</a>`;
-    }catch(err){av.innerHTML='<small style="color:var(--dim)">Not loaded (offline?)</small>'}}
+    }catch(err){av.innerHTML='<small style="color:var(--dim)">'+(err&&err.message==='LOCKED'?'Locked. Unlock in Settings.':'Not loaded (offline?)')+'</small>'}}
 }
 $('#lb').onclick=()=>{$('#lb').hidden=true};
 
@@ -589,12 +628,12 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let dict=null,dictOn=false;
 function insertAtCursor(n,text){const ta=$('#etx');if(!ta||view.sel!==n.id){save(n,{body:(n.body?n.body+' ':'')+text});return}
   const s=ta.selectionStart,e=ta.selectionEnd,before=ta.value.slice(0,s);const lead=before&&!/[\s\n]$/.test(before)?' ':'';
-  ta.setRangeText(lead+text,s,e,'end');ta.dispatchEvent(new Event('input'))}
-function stopDictate(){dictOn=false;if(dict){try{dict.stop()}catch(e){}dict=null}const b=$('#edict');if(b){b.classList.remove('live');b.textContent='● Dictate'}const st=$('#dstat');if(st&&!/Recording/.test(st.textContent))st.textContent=''}
+  ta.setRangeText(lead+text,s,e,'end');if(dictTrack&&view.sel===dictNote){if(dictStart==null)dictStart=s;dictEnd=ta.selectionEnd}ta.dispatchEvent(new Event('input'))}
+function stopDictate(){const was=dictOn;dictOn=false;if(was){clearTimeout(dtimer);dtimer=setTimeout(()=>{dictTrack=false;tidyDictation()},800)}if(dict){try{dict.stop()}catch(e){}dict=null}const b=$('#edict');if(b){b.classList.remove('live');b.textContent='● Dictate'}const st=$('#dstat');if(st&&!/Recording/.test(st.textContent))st.textContent=''}
 function toggleDictate(n){
   if(dictOn){stopDictate();return}
-  if(!SR){flash('This browser has no built-in dictation. Use Record instead, or try Chrome, Edge or Safari.','bad');return}
-  dict=new SR();dict.continuous=true;dict.interimResults=true;dict.lang=navigator.language||'en-CA';dictOn=true;
+  if(!SR){flash('This browser has no built-in dictation. Use Voice instead, or try Chrome, Edge or Safari.','bad');return}
+  clearTimeout(dtimer);dictStart=dictEnd=null;dictNote=n.id;dictTrack=true;dict=new SR();dict.continuous=true;dict.interimResults=true;dict.lang=navigator.language||'en-CA';dictOn=true;
   const b=$('#edict');b.classList.add('live');b.textContent='■ Stop';
   dict.onresult=ev=>{let fin='',interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)fin+=t;else interim+=t}
     if(fin)insertAtCursor(n,fin.trim());const st=$('#dstat');if(st)st.textContent=interim?'… '+interim:'Listening...'};
@@ -611,21 +650,275 @@ function toggleRecord(n){
   navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
     const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
     mrec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);mchunks=[];const t0=Date.now();
-    const b=$('#erec');b.classList.add('live');
-    mtimer=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);b.textContent='■ Stop '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500);
+    const b=$('#erec');if(b)b.classList.add('live');mdiscard=false;recOverlay('audio');wake(true);
+    $('#vgo').onclick=()=>{if(mrec)mrec.stop()};$('#vcancel').onclick=()=>{mdiscard=true;if(mrec)mrec.stop()};
+    mtimer=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);const t=$('#vtime');if(t)t.textContent=fmtT(s);if(b)b.textContent='■ Stop '+fmtT(s)},500);
     mrec.ondataavailable=e=>{if(e.data.size)mchunks.push(e.data)};
-    mrec.onstop=async()=>{clearInterval(mtimer);stream.getTracks().forEach(t=>t.stop());const type=mrec.mimeType||'audio/webm';mrec=null;
-      const bb=$('#erec');if(bb){bb.classList.remove('live');bb.textContent='Record'}
+    mrec.onstop=async()=>{clearInterval(mtimer);stream.getTracks().forEach(t=>t.stop());const type=mrec.mimeType||'audio/webm';mrec=null;closeOverlay();
+      const bb=$('#erec');if(bb){bb.classList.remove('live');bb.textContent='Voice'}
+      if(mdiscard){mdiscard=false;return}
       const blob=new Blob(mchunks,{type});const ext=/mp4/.test(type)?'m4a':'webm';
       try{const m=await uploadFile(n,blob,'Voice note '+new Date().toLocaleString()+'.'+ext);
         if(m&&prefs.autoTx){const st=$('#dstat');if(st)st.textContent='Transcribing...';
-          try{const r=await api('/transcribe',{method:'POST',body:blob,headers:{'Content-Type':type}});if(r.text){save(n,{body:(n.body?n.body+'\n\n':'')+'[Voice note transcript]\n'+r.text});if(view.sel===n.id){const ta=$('#etx');if(ta)ta.value=n.body;const w=$('#ew');if(w)w.textContent=n.w+' words'}renderList()}}
+          try{const r=await api('/transcribe',{method:'POST',body:blob,headers:{'Content-Type':type}});if(r.text){save(n,{body:(n.body?n.body+'\n\n':'')+'[Voice note transcript]\n'+(prefs.autoTidy!==false?tidyText(r.text,{endPunct:true,endMin:3,capFirst:true}):r.text)});if(view.sel===n.id){const ta=$('#etx');if(ta)ta.value=n.body;const w=$('#ew');if(w)w.textContent=n.w+' words'}renderList()}}
           catch(e){flash('Saved the recording, but transcription failed: '+e.message,'bad')}
           const st2=$('#dstat');if(st2)st2.textContent=''}
       }catch(e){flash('Could not save the recording: '+e.message,'bad')}};
     mrec.start(1000);
   }).catch(()=>flash('Microphone permission is off. Allow the mic for this site.','bad'));
 }
+
+/* ---------- auto tidy: spelling, capitals, punctuation (all on this device) ---------- */
+const TY_CONTR={dont:"don't",doesnt:"doesn't",didnt:"didn't",cant:"can't",wont:"won't",isnt:"isn't",arent:"aren't",wasnt:"wasn't",werent:"weren't",hasnt:"hasn't",havent:"haven't",hadnt:"hadn't",shouldnt:"shouldn't",couldnt:"couldn't",wouldnt:"wouldn't",mustnt:"mustn't",youre:"you're",theyre:"they're",thats:"that's",whats:"what's",theres:"there's",heres:"here's",im:"I'm",ive:"I've",youve:"you've",weve:"we've",theyve:"they've",youll:"you'll",theyll:"they'll",itll:"it'll",wouldve:"would've",couldve:"could've",shouldve:"should've"};
+const TY_FIX={teh:'the',hte:'the',taht:'that',thsi:'this',tihs:'this',adn:'and',nad:'and',jsut:'just',waht:'what',whta:'what',abotu:'about',recieve:'receive',recieved:'received',reciept:'receipt',definately:'definitely',definatly:'definitely',defintely:'definitely',seperate:'separate',seperated:'separated',occured:'occurred',occurence:'occurrence',untill:'until',alot:'a lot',thier:'their',wich:'which',becuase:'because',becasue:'because',beacuse:'because',beleive:'believe',freind:'friend',freinds:'friends',wierd:'weird',tommorow:'tomorrow',tomorow:'tomorrow',tommorrow:'tomorrow',yesturday:'yesterday',goverment:'government',enviroment:'environment',accomodate:'accommodate',acheive:'achieve',adress:'address',arguement:'argument',begining:'beginning',calender:'calendar',commited:'committed',comming:'coming',concious:'conscious',embarass:'embarrass',existance:'existence',foriegn:'foreign',grammer:'grammar',happend:'happened',immediatly:'immediately',independant:'independent',knowlege:'knowledge',libary:'library',maintainance:'maintenance',neccessary:'necessary',necesary:'necessary',noticable:'noticeable',occassion:'occasion',peice:'piece',posession:'possession',prefered:'preferred',publically:'publicly',realy:'really',relevent:'relevant',resturant:'restaurant',sucess:'success',succesful:'successful',suprise:'surprise',tounge:'tongue',truely:'truly',unfortunatly:'unfortunately',writting:'writing',shoud:'should',woudl:'would',coudl:'could',rember:'remember',remeber:'remember',alright:'all right',wensday:'Wednesday',febuary:'February',recomend:'recommend',reccomend:'recommend',sincerly:'sincerely',tomarrow:'tomorrow',untill:'until',wherever:'wherever'};
+const TY_ABBR=new Set(['e.g','i.e','vs','etc','mr','mrs','ms','dr','st','no','approx','inc','ltd','jr','sr','prof','fig']);
+const TY_QW=new Set(['who','what','when','where','why','how','which','whose','is','are','was','were','do','does','did','can','could','will','would','should']);
+function tyCase(src,rep){if(rep[0]==='I'&&rep[1]==="'")return rep;if(src.length>1&&src===src.toUpperCase())return rep.toUpperCase();if(src[0]!==src[0].toLowerCase())return rep[0].toUpperCase()+rep.slice(1);return rep}
+function tyWord(core){
+  const low=core.toLowerCase();
+  if(core==='i')return 'I';
+  if(/^i['’](m|ll|ve|d)$/i.test(core))return 'I'+core.slice(1).toLowerCase();
+  if(Object.prototype.hasOwnProperty.call(TY_CONTR,low))return tyCase(core,TY_CONTR[low]);
+  if(Object.prototype.hasOwnProperty.call(TY_FIX,low)&&TY_FIX[low]!==low)return tyCase(core,TY_FIX[low]);
+  return core}
+function tyTokens(line){
+  return line.split(/(\s+)/).map(tok=>{
+    if(!tok||/^\s+$/.test(tok))return tok;
+    if(/(:\/\/|^www\.|@|\\|\/|^#|\d[.,:]\d|_)/.test(tok))return tok;
+    const m=tok.match(/^([^A-Za-z]*)([A-Za-z]+(?:['’][A-Za-z]+)*)([\s\S]*)$/);
+    if(!m)return tok;
+    return (m[1]+tyWord(m[2])+m[3]).replace(/([,;!?])(?=[A-Za-z])/g,'$1 ').replace(/([a-z]{2,})\.(?=[A-Z][a-z])/g,'$1. ');
+  }).join('')}
+function tySpoken(s){return s.replace(/\s*\bnew paragraph\b[,.]?\s*/gi,'\n\n').replace(/\s*\bnew ?line\b[,.]?\s*/gi,'\n').replace(/\s*\bquestion mark\b/gi,'?').replace(/\s*\bexclamation (?:mark|point)\b/gi,'!').replace(/\s*\b(?:full stop|period)\b/gi,'.').replace(/\s*\bsemicolon\b/gi,';').replace(/\s*\bcolon\b/gi,':').replace(/\s*\bcomma\b/gi,',')}
+function tyLine(line,o,cap){
+  const m=line.match(/^(\s*(?:[-*•]\s+|\d{1,3}[.)]\s+|[☐☑]\s*|\[[ xX]\]\s+)?)([\s\S]*)$/);
+  const lead=m[1];let body=m[2];
+  if(!body.trim())return line.replace(/[ \t]+$/,'');
+  const isItem=/[-*•☐☑\]\d)]/.test(lead.trim().slice(-1))&&lead.trim()!=='';
+  body=tyTokens(body);
+  body=body.replace(/[ \t]{2,}/g,' ').replace(/ +([,;:!?])/g,'$1').replace(/ +\.(?![.\w])/g,'.').replace(/,{2,}/g,',').replace(/\b(the|a|an|and|to|of|in|is|it|for|on|with|at|as|or|but|so)\s+\1\b/gi,'$1');
+  if(cap&&!/^(?:https?:|www\.|[@#])/.test(body))body=body.replace(/^([^A-Za-z]*)([a-z])(?![A-Z])/,(a,p,c)=>p+c.toUpperCase());
+  let out='',last=0,re=/[.!?]["')\]”’]*[ \t]+[a-z]/g,mm;
+  while((mm=re.exec(body))){
+    const upto=body.slice(0,mm.index+1),tok=(upto.match(/(\S+)$/)||[''])[0],core=tok.replace(/[.!?"')\]”’]+$/,'').replace(/^[("'“‘\[]+/,'').toLowerCase();
+    out+=body.slice(last,mm.index+mm[0].length-1);last=mm.index+mm[0].length;
+    const c=body[last-1];
+    out+=(TY_ABBR.has(core)||/^([a-z]\.)+[a-z]?$/.test(core)||/(:\/\/|@|www\.)/.test(tok)||/[A-Z]/.test(body[last]||''))?c:c.toUpperCase()}
+  body=out+body.slice(last);
+  if(o.endPunct&&!(isItem&&!o.endItems)){
+    const t=body.replace(/\s+$/,''),words=t.split(/\s+/).filter(Boolean);
+    if(words.length>=(o.endMin||3)&&/[A-Za-z0-9)"'”’]$/.test(t)&&!/^(https?:|www\.)/.test(words[words.length-1])&&!/[:;,]$/.test(t)){
+      const w0=words[0].replace(/[^A-Za-z]/g,'').toLowerCase();body=t+(TY_QW.has(w0)&&words.length>=3?'?':'.')}}
+  return (lead+body).replace(/[ \t]+$/,'')}
+function tidyText(text,o){
+  o=o||{};let s=String(text==null?'':text).replace(/\r\n?/g,'\n');
+  if(o.spoken)s=tySpoken(s);
+  return s.split('\n').map((ln,i)=>tyLine(ln,o,i===0?o.capFirst!==false:true)).join('\n').replace(/\n{3,}/g,'\n\n')}
+
+/* ---------- tidy, polish, and voice / video entries ---------- */
+const VREC={maxBytes:80e6,bps:1500000,maxSec:600};
+let lastTidy=null,dictStart=null,dictEnd=null,polishing=false;
+const fmtT=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function showUndo(on){const b=$('#eundo');if(b)b.hidden=!on}
+function capNeeded(prefix){return !prefix||/(?:[.!?]["')\]”’]*[ \t]*|\n[ \t]*)$/.test(prefix)}
+function editorRange(){const ta=$('#etx');if(!ta)return null;let s=ta.selectionStart,e=ta.selectionEnd;if(e<=s){s=0;e=ta.value.length}return{ta,s,e}}
+function setTidied(n,ta,s,e,newText){const before=ta.value;ta.value=before.slice(0,s)+newText+before.slice(e);ta.dispatchEvent(new Event('input'));lastTidy={id:n.id,before};showUndo(true)}
+function tidyNote(n){
+  const r=editorRange();if(!r)return;const{ta,s,e}=r,seg=ta.value.slice(s,e);
+  const out=tidyText(seg,{capFirst:capNeeded(ta.value.slice(0,s)),endPunct:true,endMin:5,spoken:false});
+  if(out===seg){flash('Nothing to fix.');return}
+  setTidied(n,ta,s,e,out);flash('Tidied. Tap Undo tidy to change it back.')}
+function undoTidy(){const ta=$('#etx');if(!ta||!lastTidy)return;const b=lastTidy.before;ta.value=b;ta.dispatchEvent(new Event('input'));lastTidy=null;showUndo(false);flash('Changed back.')}
+let dictNote=null,dictTrack=false,dtimer=null;
+function tidyDictation(){
+  const ta=$('#etx');if(prefs.autoTidy===false||!ta||view.sel!==dictNote||dictStart==null||dictEnd==null||dictEnd<=dictStart){dictStart=dictEnd=null;return}
+  const seg=ta.value.slice(dictStart,dictEnd),s=dictStart,e=dictEnd;dictStart=dictEnd=null;
+  if(ta.value.slice(s,e)!==seg)return;
+  const out=tidyText(seg,{capFirst:capNeeded(ta.value.slice(0,s)),endPunct:true,endMin:3,spoken:!!prefs.spoken});
+  if(out!==seg){const n=notes.get(view.sel);if(n)setTidied(n,ta,s,e,out)}}
+function polishChunks(seg){
+  const parts=seg.split(/(\n{2,})/),chunks=[];let cur='';
+  const add=p=>{if((cur+p).length>1500&&cur.trim()){chunks.push(cur);cur=p}else cur+=p};
+  for(const p of parts){if(/^\n{2,}$/.test(p)){cur+=p;continue}
+    if(p.length>1500){(p.match(/[^.!?]+[.!?]*\s*/g)||[p]).forEach(add)}else add(p)}
+  if(cur)chunks.push(cur);return chunks}
+function cleanAI(t,orig){t=t.trim();const rx=/^(here('s| is)|sure|certainly|corrected)\b/i;const first=t.split('\n')[0];
+  if(rx.test(first)&&!rx.test(orig))t=t.split('\n').slice(1).join('\n').trim();
+  if(/^["“][\s\S]*["”]$/.test(t)&&!/^["“]/.test(orig))t=t.slice(1,-1);return t}
+async function polishNote(n){
+  if(polishing)return;const r=editorRange();if(!r)return;const{ta,s,e}=r,seg=ta.value.slice(s,e);
+  if(!seg.trim()){flash('Nothing to polish yet.');return}
+  if(!synced()){flash('Connect sync in Settings first.','bad');return}
+  if(seg.length>24000){flash('That is a lot of text. Select part of it and try again.','bad');return}
+  polishing=true;const st=$('#dstat'),btn=$('#epolish');if(btn)btn.disabled=true;
+  const chunks=polishChunks(seg);let out='';
+  try{for(let i=0;i<chunks.length;i++){
+      const ch=chunks[i],core=ch.trim();if(st)st.textContent='Polishing '+(i+1)+' of '+chunks.length+'...';
+      if(!core){out+=ch;continue}
+      const lead=ch.match(/^\s*/)[0],trail=ch.match(/\s*$/)[0];
+      const r2=await api('/polish',{method:'POST',body:JSON.stringify({text:core})});
+      let t=cleanAI(String(r2.text||''),core);if(!t||t.length<core.length*0.6||t.length>core.length*1.5)t=core;
+      out+=lead+t+trail}
+  }catch(err){polishing=false;if(btn)btn.disabled=false;if(st)st.textContent='';flash(/Not found|501|not connected/i.test(err.message)?'AI polish needs the server update first.':'AI polish failed: '+err.message,'bad');return}
+  polishing=false;if(btn)btn.disabled=false;if(st)st.textContent='';
+  if(ta.value.slice(s,e)!==seg){flash('The note changed while polishing, so nothing was replaced.','bad');return}
+  if(out===seg){flash('Looks good already.');return}
+  setTidied(n,ta,s,e,out);flash('Polished. Tap Undo tidy to change it back.')}
+
+/* voice and video entries */
+let vrec=null,vstream=null,vchunks=[],vbytes=0,vtimer=null,vfacing='environment',vdiscard=false,vnote=null,wl=null,mdiscard=false;
+async function wake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(wl){wl.release();wl=null}}catch(e){}}
+function recOverlay(mode){
+  const o=document.createElement('div');o.id='vrec';o.dataset.mode=mode;
+  o.innerHTML=mode==='audio'
+   ?'<div class="vm"><div><div class="vdot"></div><div class="vtt" id="vtime">0:00</div><p>Recording your voice entry. Speak naturally.</p></div></div><div class="vbar"><button class="big" id="vcancel">Discard</button><button class="big rec" id="vgo">■ Stop and save</button></div>'
+   :'<video id="vprev" autoplay muted playsinline></video><div class="vt" id="vtime">Ready</div><div class="vbar"><button class="big" id="vcancel">Cancel</button><button class="big rec" id="vgo">● Start</button><button class="big" id="vflip">Flip</button></div>';
+  document.body.appendChild(o);return o}
+function closeOverlay(){const o=$('#vrec');if(o)o.remove();wake(false)}
+async function openCamera(){
+  if(vstream){vstream.getTracks().forEach(t=>t.stop());vstream=null}
+  vstream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:vfacing},width:{ideal:1280},height:{ideal:720}},audio:true});
+  const v=$('#vprev');if(v){v.srcObject=vstream;v.classList.toggle('mirror',vfacing==='user')}}
+function recSupported(){if(!navigator.mediaDevices||!window.MediaRecorder){flash('Recording is not supported in this browser.','bad');return false}
+  if(!synced()){flash('Connect sync in Settings first so recordings can be saved.','bad');return false}return true}
+async function startVideo(n,facing){
+  if(vrec||vstream||mrec)return;if(!recSupported())return;stopDictate();vnote=n;vfacing=facing||'environment';vdiscard=false;
+  recOverlay('video');wake(true);
+  $('#vcancel').onclick=()=>{if(vrec){vdiscard=true;vrec.stop()}else{if(vstream){vstream.getTracks().forEach(t=>t.stop());vstream=null}closeOverlay()}};
+  $('#vflip').onclick=async()=>{if(vrec)return;vfacing=vfacing==='user'?'environment':'user';try{await openCamera()}catch(e){flash('Could not switch cameras.','bad')}};
+  $('#vgo').onclick=()=>{vrec?vrec.stop():beginVideoRec()};
+  try{await openCamera()}catch(e){closeOverlay();flash('Camera or microphone permission is off. Allow them for this site.','bad')}}
+function beginVideoRec(){
+  if(!vstream||vrec)return;
+  const mt=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  try{vrec=new MediaRecorder(vstream,Object.assign({videoBitsPerSecond:VREC.bps,audioBitsPerSecond:64000},mt?{mimeType:mt}:{}))}catch(e){vrec=new MediaRecorder(vstream)}
+  vchunks=[];vbytes=0;const t0=Date.now();
+  const g=$('#vgo');g.textContent='■ Stop and save';const f=$('#vflip');if(f)f.hidden=true;
+  vtimer=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000),t=$('#vtime');if(t)t.textContent='● '+fmtT(s)+' / '+fmtT(VREC.maxSec);if(s>=VREC.maxSec&&vrec){flash('Reached the clip limit. Saving it now.');vrec.stop()}},500);
+  vrec.ondataavailable=e=>{if(e.data.size){vchunks.push(e.data);vbytes+=e.data.size;if(vbytes>=VREC.maxBytes&&vrec&&vrec.state==='recording'){flash('Reached the size limit. Saving it now.');vrec.stop()}}};
+  vrec.onstop=async()=>{clearInterval(vtimer);if(vstream){vstream.getTracks().forEach(t=>t.stop());vstream=null}
+    const type=(vrec&&vrec.mimeType)||mt||'video/webm',n=vnote,discard=vdiscard;vrec=null;vdiscard=false;closeOverlay();
+    if(discard||!vchunks.length)return;
+    const blob=new Blob(vchunks,{type}),ext=/mp4/.test(type)?'mp4':'webm';vchunks=[];
+    flash('Saving your video...');
+    try{await uploadFile(n,blob,'Video entry '+new Date().toLocaleString()+'.'+ext);flash('Video saved to this entry.')}catch(e){flash('Could not save the video: '+e.message,'bad')}};
+  vrec.start(1000)}
+function mkEntry(kind){
+  const d=new Date(),id='n'+d.getTime().toString(36)+Math.random().toString(36).slice(2,5);
+  const n={id,title:kind+' entry · '+d.toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),body:'',space:(!['all','pin','trash','lists'].includes(view.space))?view.space:'Ideas & Inventions',kind,date:dateLabel(d),nb:'',ts:tsNow(),w:0,vault:false,updated:Date.now(),media:[]};
+  save(n,{});view.q='';$('#q').value='';render();open(id);return n}
+function chooseRecord(){
+  if(!recSupported())return;
+  const ov=document.createElement('div');ov.id='lchoose';
+  ov.innerHTML='<div class="box"><h3>New recording</h3><button class="opt" data-k="voice"><b>Voice entry</b><small>audio'+(true?' + transcript':'')+'</small></button><button class="opt" data-k="back"><b>Video entry</b><small>back camera</small></button><button class="opt" data-k="user"><b>Video entry</b><small>selfie camera</small></button><button class="opt" data-x="1"><span>Cancel</span></button></div>';
+  ov.onclick=e=>{const b=e.target.closest('.opt');if(!b&&e.target!==ov)return;ov.remove();if(!b||b.dataset.x)return;
+    const k=b.dataset.k;if(k==='voice'){const n=mkEntry('Voice');setTimeout(()=>toggleRecord(n),250)}
+    else{const n=mkEntry('Video');setTimeout(()=>startVideo(n,k==='user'?'user':'environment'),250)}};
+  document.body.appendChild(ov)}
+$('#newrec').onclick=chooseRecord;
+
+/* ---------- privacy: end-to-end encryption, pairing, persistence ---------- */
+const ENC={key:null,needKey:false,asked:false},NAE=[0x4e,0x41,0x45,0x31],ITER=310000,CH=4*1024*1024;
+const b64e=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('notearc-keys',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function idbGet(k){try{const d=await idb();return await new Promise((res,rej)=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}catch(e){return undefined}}
+async function idbSet(k,v){try{const d=await idb();return await new Promise((res,rej)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error)})}catch(e){return false}}
+async function idbDel(k){try{const d=await idb();await new Promise(res=>{const t=d.transaction('k','readwrite');t.objectStore('k').delete(k);t.oncomplete=res;t.onerror=res})}catch(e){}}
+async function deriveKey(pass,saltB64){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass.normalize('NFKC')),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(saltB64),iterations:ITER,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encObj(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},ENC.key,new TextEncoder().encode(JSON.stringify(obj))));return{iv:b64e(iv),ct:b64e(ct)}}
+async function decObj(w){return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(w.iv)},ENC.key,b64d(w.ct))))}
+async function toWire(n){if(!prefs.encOn)return n;if(!ENC.key)throw new Error('LOCKED');const e=await encObj(n);return{id:n.id,updated:n.updated||0,enc:1,iv:e.iv,ct:e.ct}}
+async function encBlob(blob){const parts=[new Uint8Array(NAE)];
+  for(let o=0;o<blob.size||o===0;o+=CH){const plain=await blob.slice(o,o+CH).arrayBuffer();const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},ENC.key,plain));const h=new Uint8Array(4+12);new DataView(h.buffer).setUint32(0,ct.length);h.set(iv,4);parts.push(h,ct);if(blob.size===0)break}
+  return new Blob(parts,{type:'application/octet-stream'})}
+async function isEncBlob(blob){if(blob.size<4)return false;const h=new Uint8Array(await blob.slice(0,4).arrayBuffer());return NAE.every((v,i)=>h[i]===v)}
+async function decBlob(blob,type){if(!ENC.key)throw new Error('LOCKED');const out=[];let o=4;
+  while(o<blob.size){const h=new Uint8Array(await blob.slice(o,o+16).arrayBuffer());const len=new DataView(h.buffer).getUint32(0),iv=h.slice(4,16);
+    const ct=await blob.slice(o+16,o+16+len).arrayBuffer();out.push(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},ENC.key,ct)));o+=16+len}
+  return new Blob(out,{type:type||'application/octet-stream'})}
+const encReady=(async()=>{try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  const k=await idbGet('key');if(k&&prefs.encOn){ENC.key=k}
+  if(!cfg.url&&!cfg.key){const c=await idbGet('cfg');if(c&&c.url&&c.key){cfg=c;wr(CKEY,cfg)}}
+  else idbSet('cfg',cfg);
+  encUI()})();
+function encUI(){const st=$('#encst');if(!st)return;
+  if(!prefs.encOn){st.textContent='Encryption is OFF. Your notes are stored readable on your sync server.';st.className='st'}
+  else if(!ENC.key){st.textContent='Encryption is ON but this device is locked. Enter your passphrase.';st.className='st bad'}
+  else{st.textContent='Encryption is ON. Notes and attachments are scrambled on this device before they leave it.';st.className='st ok'}
+  $('#enon').hidden=!!prefs.encOn;$('#enunlock').hidden=!(prefs.encOn&&!ENC.key);$('#enmedia').hidden=!(prefs.encOn&&ENC.key);$('#encheck').hidden=!(prefs.encOn&&ENC.key);$('#enpw').hidden=!!(prefs.encOn&&ENC.key);
+  const pp=$('#enpw2');if(pp)pp.hidden=!!prefs.encOn;
+  const ps=$('#perst');if(ps&&navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(v=>{ps.textContent=v?'Storage: protected. The browser will not clear this app\'s data on its own.':'Storage: the browser may clear this app\'s data if the phone runs low on space. Your notes stay safe on the server.'})}
+function askPass(){if(ENC.asked)return;ENC.asked=true;openSettings();const st=$('#encst');if(st)st.scrollIntoView({block:'center'})}
+async function encSetKeyFromPass(pass,salt){ENC.key=await deriveKey(pass,salt);await idbSet('key',ENC.key)}
+async function encUnlock(){
+  const pass=$('#enpw').value;if(!pass){$('#ess').textContent='Type your passphrase.';return}
+  const s=$('#ess');s.textContent='Checking...';s.className='st';
+  try{if(!prefs.encSalt)throw new Error('This device has not seen the encryption setup yet. Tap Sync now first.');
+    const k=await deriveKey(pass,prefs.encSalt);
+    const r=await api('/sync/notes?since=0');const probe=r.notes.find(x=>x.enc);
+    if(probe){ENC.key=k;try{await decObj(probe)}catch(e){ENC.key=null;throw new Error('That passphrase is not right.')}}
+    else ENC.key=k;
+    await idbSet('key',k);$('#enpw').value='';ENC.needKey=false;ENC.asked=false;encUI();s.textContent='Unlocked. Loading your notes...';s.className='st ok';
+    wr(CUR,0);await syncNow();s.textContent='Unlocked and synced.';s.className='st ok'}
+  catch(e){s.textContent=e.message;s.className='st bad'}}
+async function encEnable(){
+  const s=$('#ess'),p1=$('#enpw').value,p2=$('#enpw2').value;
+  if(!synced()){s.textContent='Connect sync first (above), then turn on encryption.';s.className='st bad';return}
+  if(p1.length<10){s.textContent='Use at least 10 characters. A few words in a row works well.';s.className='st bad';return}
+  if(p1!==p2){s.textContent='The two passphrases do not match.';s.className='st bad';return}
+  if(!confirm('Write your passphrase down somewhere safe first.\n\nIf you forget it, your synced notes CANNOT be recovered, not even by the app maker. Continue?'))return;
+  try{
+    s.textContent='Syncing first so nothing is missed...';s.className='st';await syncNow();
+    s.textContent='Locking your notes (this can take a minute)...';
+    const salt=b64e(crypto.getRandomValues(new Uint8Array(16)));
+    await encSetKeyFromPass(p1,salt);prefs.encOn=true;prefs.encSalt=salt;wr(PKEY,prefs);
+    await api('/sync/notes',{method:'POST',body:JSON.stringify({notes:[{id:'__enc',updated:1,encmeta:{v:1,salt,iter:ITER}}]})});
+    notes.forEach(n=>{if(!n.vault){n.updated=(n.updated||0)+1;dirty.add(n.id)}});persist();wr(KEY,[...notes.values()]);wr(DKEY,[...dirty]);
+    await syncNow();
+    $('#enpw').value=$('#enpw2').value='';const v=await encVerify(true);
+    try{await api('/ledger/scrub',{method:'POST',body:'{}'})}catch(e){}
+    encUI();s.textContent=v;s.className='st ok'}
+  catch(e){s.textContent='Could not finish: '+e.message;s.className='st bad';encUI()}}
+async function encVerify(quiet){
+  const s=$('#ess');let plain=0,encd=0,since=0,more=true;
+  while(more){const r=await api('/sync/notes?since='+since);r.notes.forEach(x=>{if(x.id==='__enc')return;if(x.enc)encd++;else plain++});since=r.cursor||since;more=!!r.more}
+  const msg=plain?plain+' note'+(plain===1?' is':'s are')+' still readable on the server ('+encd+' encrypted). Tap Sync now, then check again.':'Checked the server: all '+encd+' notes are encrypted. Nothing readable is stored there.';
+  if(!quiet){s.textContent=msg;s.className='st '+(plain?'bad':'ok')}return msg}
+async function encMedia(){
+  const s=$('#ess');let done=0,fail=0,skip=0;const todo=[];notes.forEach(n=>(n.media||[]).forEach(m=>{if(!m.enc&&!m.freed)todo.push([n,m])}));
+  if(!todo.length){s.textContent='All attachments are already encrypted.';s.className='st ok';return}
+  for(let i=0;i<todo.length;i++){const [n,m]=todo[i];s.textContent='Encrypting attachment '+(i+1)+' of '+todo.length+'...';s.className='st';
+    try{const blob=await (await apiRaw('/media/'+m.id)).blob();let out=blob;if(!(await isEncBlob(blob)))out=await encBlob(blob);
+      await apiRaw('/media?id='+m.id,{method:'POST',body:out,headers:{'Content-Type':'application/octet-stream','X-File-Name':'file'}});
+      const cur=notes.get(n.id)||n;save(cur,{media:(cur.media||[]).map(x=>x.id===m.id?Object.assign({},x,{enc:1}):x)});mcache.delete(m.id);done++}
+    catch(e){fail++}}
+  s.textContent='Encrypted '+done+' attachment'+(done===1?'':'s')+(fail?' ('+fail+' failed, tap again to retry)':'')+'. Copies already in Google Drive are not changed.';s.className='st '+(fail?'bad':'ok')}
+/* pairing link */
+function pairLink(){return location.origin+location.pathname+'#pair='+b64u(JSON.stringify({u:cfg.url,k:cfg.key}))}
+function pairShow(){if(!synced()){$('#ess').textContent='Connect sync first.';$('#ess').className='st bad';return}
+  const b=$('#pairbox');b.hidden=false;$('#pairlink').value=pairLink()}
+function handlePairHash(){
+  const m=location.hash.match(/^#pair=([A-Za-z0-9_-]+)$/);if(!m)return;
+  let o;try{o=JSON.parse(unb64u(m[1]))}catch(e){history.replaceState(null,'',location.pathname+location.search);return}
+  history.replaceState(null,'',location.pathname+location.search);
+  if(!o||!/^(https:\/\/|http:\/\/localhost[:\/])/.test(o.u||'')||!o.k||o.k.length<10)return;
+  let host='';try{host=new URL(o.u).host}catch(e){return}
+  if(!confirm('Set up this device to sync with:\n\n'+host+'\n\nOnly continue if you made this link yourself.'))return;
+  cfg={url:o.u.replace(/\/+$/,''),key:o.k};wr(CKEY,cfg);idbSet('cfg',cfg);wr(CUR,0);
+  setTimeout(async()=>{openSettings();const s=$('#ss');s.textContent='Connected. Loading your notes...';s.className='st ok';const g=await syncNow();s.textContent='Connected. '+(g||0)+' notes received.'+(prefs.encOn&&!ENC.key?' Now type your passphrase below to unlock them.':'');}
+  ,50)}
+
+$('#enon').onclick=encEnable;$('#enunlock').onclick=encUnlock;$('#enmedia').onclick=encMedia;
+$('#encheck').onclick=()=>{const s=$('#ess');s.textContent='Checking...';s.className='st';encVerify(false).catch(e=>{s.textContent=e.message;s.className='st bad'})};
+$('#enpw').addEventListener('keydown',e=>{if(e.key==='Enter'&&prefs.encOn&&!ENC.key)encUnlock()});
+$('#pairbtn').onclick=pairShow;
+$('#paircopy').onclick=async()=>{const l=$('#pairlink');try{await navigator.clipboard.writeText(l.value);$('#ess').textContent='Link copied.';$('#ess').className='st ok'}catch(e){l.select()}};
+$('#pairshare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Note Arc setup',url:$('#pairlink').value})}catch(e){}}else $('#paircopy').click()};
 
 /* ---------- Word and Excel ---------- */
 const fname=s=>(String(s).replace(/[\\/:*?"<>|\n\r]+/g,' ').trim().slice(0,60)||'Untitled');
@@ -643,7 +936,7 @@ const liveNotes=()=>[...notes.values()].filter(n=>!n.deleted);
 function needLib(name,ok){if(!ok){flash(name+' is not loaded. Connect to the internet once and try again.','bad')}return ok}
 function xlsxBlob(rows,sheet){const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,sheet);return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 $('#xword').onclick=async()=>{const a=liveNotes().filter(n=>!n.vault);a.sort((x,y)=>x.space.localeCompare(y.space)||y.ts-x.ts);if(!needLib('The Word exporter',window.JSZip))return;dl(await docxBlob(a),'Note-Arc-All-Notes-'+today()+'.docx');flash('Saved '+a.length+' notes as a Word file.','ok')};
-$('#xxls').onclick=()=>{if(!needLib('The Excel exporter',window.XLSX))return;const rows=liveNotes().filter(n=>!n.vault).map(n=>({Title:n.title,Space:n.space,Date:n.date,Words:n.w,Type:n.kind,Attachments:(n.media||[]).length,Text:String(n.body||'').slice(0,32000)}));dl(xlsxBlob(rows,'Notes'),'Creative-CC-Notes-'+today()+'.xlsx');flash('Saved '+rows.length+' notes as an Excel file.','ok')};
+$('#xxls').onclick=()=>{if(!needLib('The Excel exporter',window.XLSX))return;const rows=liveNotes().filter(n=>!n.vault).map(n=>({Title:n.title,Space:n.space,Date:n.date,Words:n.w,Type:n.kind,Attachments:(n.media||[]).length,Text:String(n.body||'').slice(0,32000)}));dl(xlsxBlob(rows,'Notes'),'Note-Arc-Notes-'+today()+'.xlsx');flash('Saved '+rows.length+' notes as an Excel file.','ok')};
 $('#xzip').onclick=async()=>{
   const live=liveNotes();const day=today();
   try{if(window.JSZip){const z=new JSZip();const used={};const rows=['title,space,date,words'];
@@ -658,7 +951,8 @@ async function importFiles(files){
   for(const f of files){
     const ext=(f.name.split('.').pop()||'').toLowerCase();let title=f.name.replace(/\.[^.]+$/,''),body=null,notesIn=null;
     try{
-      if(ext==='json'){const j=JSON.parse(await f.text());notesIn=Array.isArray(j)?j:(j.notes||[])}
+      if(ext==='naenc'){const j=JSON.parse(await (await decBlob(f,'application/json')).text());notesIn=Array.isArray(j)?j:(j.notes||[])}
+      else if(ext==='json'){const j=JSON.parse(await f.text());notesIn=Array.isArray(j)?j:(j.notes||[])}
       else if(ext==='docx'){if(!window.mammoth){flash('Word reader not loaded. Connect once and retry.','bad');continue}body=(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
       else if(ext==='xlsx'||ext==='xls'||ext==='csv'){if(!window.XLSX){flash('Excel reader not loaded. Connect once and retry.','bad');continue}const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});body=wb.SheetNames.map(sn=>(wb.SheetNames.length>1?'## '+sn+'\n':'')+XLSX.utils.sheet_to_csv(wb.Sheets[sn])).join('\n\n')}
       else if(ext==='txt'||ext==='md'){body=await f.text();body=body.replace(/^---[\s\S]*?\n---\s*\n/,'');const m=body.match(/^#\s+(.+)\n/);if(m){title=m[1];body=body.replace(/^#\s+.+\n+/,'')}}
@@ -675,7 +969,7 @@ $('#imp').onchange=async e=>{await importFiles([...e.target.files]);e.target.val
 
 /* ---------- proof of authorship ---------- */
 $('#pstamp').onclick=async()=>{const s=$('#ss');s.textContent='Fingerprinting your notes...';s.className='st';
-  const a=liveNotes().filter(n=>!n.vault);for(const n of a){const h=await sha(fpText(n));const ch=h!==n.fp;n.fp=h;if(ch)n.stampAt=0;if(!n.stampAt)stampQ[n.id]={hash:h,note_id:n.id,title:n.title.slice(0,120),chars:fpText(n).length}}
+  const a=liveNotes().filter(n=>!n.vault);for(const n of a){const h=await sha(fpText(n));const ch=h!==n.fp;n.fp=h;if(ch)n.stampAt=0;if(!n.stampAt)stampQ[n.id]={hash:h,note_id:n.id,title:prefs.encOn?'':n.title.slice(0,120),chars:fpText(n).length}}
   persist();if(!synced()){s.textContent='Fingerprints saved on this device. Connect sync to get server timestamps.';s.className='st bad';return}
   s.textContent='Sending '+Object.keys(stampQ).length+' fingerprints to your server...';await syncNow();render();s.textContent=liveNotes().filter(n=>n.stampAt).length+' notes stamped.';s.className='st ok'};
 $('#pfile').onclick=async()=>{const s=$('#ss');if(!needLib('The Excel exporter',window.XLSX))return;s.textContent='Building your proof file...';s.className='st';
@@ -689,9 +983,18 @@ $('#pfile').onclick=async()=>{const s=$('#ss');if(!needLib('The Excel exporter',
 
 /* ---------- Google Drive backup and overflow (drive.file scope) ---------- */
 const GAPI='https://www.googleapis.com/';
-let gTok=null,gExp=0;
+let gTok=null,gExp=0,gBack=false;
+function gRedirectUri(){return location.origin+location.pathname}
+function gStartRedirect(){
+  if(!prefs.gid){gStatus('Paste your Google client ID first.','bad');return}
+  const st=[...crypto.getRandomValues(new Uint32Array(4))].join('-');
+  try{sessionStorage.setItem('na-gstate',st)}catch(e){}
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:prefs.gid,redirect_uri:gRedirectUri(),response_type:'token',scope:'https://www.googleapis.com/auth/drive.file',state:st}).toString()}
+(function(){const h=location.hash;if(!/access_token=/.test(h))return;let ok=false,p;try{p=new URLSearchParams(h.slice(1));const want=sessionStorage.getItem('na-gstate');ok=!!want&&p.get('state')===want;sessionStorage.removeItem('na-gstate')}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(ok&&p.get('access_token')){gTok=p.get('access_token');gExp=Date.now()+(Number(p.get('expires_in'))||3600)*1000;gBack=true}})();
 function gStatus(m,c){const e=$('#gst');if(!e)return;if(m==null){m=prefs.glast?'Last backup: '+new Date(prefs.glast).toLocaleString():(prefs.gid?'Not connected yet.':'');c=''}e.textContent=m;e.className='st '+(c||'')}
-function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const t=document.createElement('script');t.src='https://accounts.google.com/gsi/client';t.onload=res;t.onerror=()=>rej(new Error('Could not load Google sign-in. Check your connection.'));document.head.appendChild(t)})}
+function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const t=document.createElement('script');t.src='https://accounts.google.com/gsi/client';t.onload=()=>gReady()?res():rej(new Error('Could not load Google sign-in. Check your connection.'));t.onerror=()=>rej(new Error('Could not load Google sign-in. Check your connection.'));document.head.appendChild(t)})}
 function gReady(){return !!(window.google&&google.accounts&&google.accounts.oauth2)}
 let gClient=null,gClientId='',gPend=null;
 function gPrepare(){
@@ -700,13 +1003,13 @@ function gPrepare(){
   gClientId=prefs.gid;
   gClient=google.accounts.oauth2.initTokenClient({client_id:prefs.gid,scope:'https://www.googleapis.com/auth/drive.file',
     callback:r=>{const p=gPend;gPend=null;if(!p)return;if(r.error)return p.rej(new Error(r.error_description||r.error));gTok=r.access_token;gExp=Date.now()+(r.expires_in||3600)*1000;p.res(gTok)},
-    error_callback:e=>{const p=gPend;gPend=null;if(!p)return;p.rej(new Error(e&&e.type==='popup_failed_to_open'?'Your browser blocked the Google sign-in pop-up. Allow pop-ups for this site (icon at the right end of the address bar), then tap Connect Google Drive again.':'Google sign-in was closed or blocked ('+(e&&e.type||'error')+').'))}});
+    error_callback:e=>{const p=gPend;gPend=null;if(!p)return;p.rej(new Error(e&&e.type==='popup_failed_to_open'?'Your browser blocked the Google sign-in pop-up. Tap Full-page sign-in instead, or allow pop-ups for this site and tap Connect Google Drive again.':'Google sign-in was closed or blocked ('+(e&&e.type||'error')+').'))}});
   return true}
 async function gToken(){
   if(gTok&&Date.now()<gExp-60000)return gTok;
   if(!prefs.gid)throw new Error('Paste your Google client ID first.');
   if(!gReady())await loadGIS();
-  gPrepare();
+  if(!gPrepare())throw new Error('Google sign-in is not ready. Check your connection and try again.');
   return new Promise((res,rej)=>{gPend={res,rej};try{gClient.requestAccessToken({prompt:''})}catch(e){gPend=null;rej(e)}});
 }
 async function gApi(path,opts){const t=await gToken();const r=await fetch(path.startsWith('http')?path:GAPI+path,Object.assign({},opts,{headers:Object.assign({Authorization:'Bearer '+t},(opts&&opts.headers)||{})}));if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('Drive '+r.status+(m?': '+m:''))}return r}
@@ -718,15 +1021,18 @@ async function gUpload(name,blob,folder){const fd=new FormData();fd.append('meta
   return (await (await gApi('upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd})).json()).id}
 async function gFolders(){if(!prefs.gf||!prefs.gf.root){const root=await gFolder('Note Arc');prefs.gf={root,backups:await gFolder('Backups',root),media:await gFolder('Media',root)};wr(PKEY,prefs)}return prefs.gf}
 async function gDownload(id){return (await gApi('drive/v3/files/'+id+'?alt=media')).blob()}
-$('#gconn').onclick=async()=>{prefs.gid=$('#gid').value.trim();wr(PKEY,prefs);if(prefs.gid&&!(gReady()&&gClient&&gClientId===prefs.gid)){gStatus('Preparing Google sign-in...');loadGIS().then(()=>{gPrepare();gStatus('Google sign-in is ready. Tap Connect Google Drive once more.','ok')}).catch(e=>gStatus(e.message,'bad'));return}try{gStatus('Opening Google sign-in...');await gToken();await gFolders();gStatus('Connected. Your folder "Note Arc" is ready in Drive.','ok')}catch(e){gStatus(e.message,'bad')}};
+$('#gredir').onclick=()=>{prefs.gid=$('#gid').value.trim();wr(PKEY,prefs);gStartRedirect()};
+$('#gconn').onclick=async()=>{prefs.gid=$('#gid').value.trim();wr(PKEY,prefs);if(prefs.gid&&!(gTok&&Date.now()<gExp-60000)&&!(gReady()&&gClient&&gClientId===prefs.gid)){gStatus('Preparing Google sign-in...');loadGIS().then(()=>{gPrepare();gStatus('Google sign-in is ready. Tap Connect Google Drive once more.','ok')}).catch(e=>gStatus(e.message,'bad'));return}try{gStatus('Opening Google sign-in...');await gToken();await gFolders();gStatus('Connected. Your folder "Note Arc" is ready in Drive.','ok')}catch(e){gStatus(e.message,'bad')}};
 $('#gbak').onclick=async()=>{
   prefs.gid=$('#gid').value.trim();wr(PKEY,prefs);
   try{
     gStatus('Connecting to Drive...');const F=await gFolders();const live=liveNotes().filter(n=>!n.vault);const day=today();
     gStatus('Uploading notes backup...');
     const data=live.map(n=>Object.assign({},n,{fp:undefined}));
-    await gUpload('Note-Arc-notes-'+day+'.json',new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),F.backups);
-    if(window.JSZip){const z=new JSZip();const used={};
+    const jb=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+    if(prefs.encOn){if(!ENC.key)throw new Error('Unlock your notes with your passphrase first.');await gUpload('Note-Arc-notes-'+day+'.naenc',await encBlob(jb),F.backups)}
+    else await gUpload('Note-Arc-notes-'+day+'.json',jb,F.backups);
+    if(window.JSZip&&!prefs.encOn){const z=new JSZip();const used={};
       live.forEach(n=>{const dir='Notes/'+fname((n.space||'Notes').replace('&','and'));const k=dir+'/'+fname(n.title).toLowerCase();used[k]=(used[k]||0)+1;
         z.file(dir+'/'+fname(n.title)+(used[k]>1?' ('+used[k]+')':'')+'.md','# '+n.title+'\n\n'+(n.body||'')+'\n')});
       await gUpload('Note-Arc-notes-readable-'+day+'.zip',await z.generateAsync({type:'blob'}),F.backups)}
@@ -753,10 +1059,12 @@ $('#gfree').onclick=async()=>{
 /* ---------- settings ---------- */
 $('#showkey').onclick=()=>{const k=$('#ck');k.type=k.type==='password'?'text':'password';$('#showkey').textContent=k.type==='password'?'Show key':'Hide key'};
 $('#copykey').onclick=async()=>{try{await navigator.clipboard.writeText($('#ck').value);$('#ss').textContent='Key copied.';$('#ss').className='st ok'}catch(e){$('#ck').type='text';$('#ck').select();$('#ss').textContent='Press and hold to copy.';$('#ss').className='st'}};
-function openSettings(){lockUI();$('#ck').type='password';$('#showkey').textContent='Show key';$('#gid').value=prefs.gid||'';gStatus();loadGIS().then(()=>gPrepare()).catch(()=>{});$('#cu').value=cfg.url||'';$('#ck').value=cfg.key||'';$('#atx').checked=!!prefs.autoTx;$('#ss').textContent='';$('#ov').hidden=false;$('#cu').focus()}
+function openSettings(){lockUI();$('#ck').type='password';$('#showkey').textContent='Show key';$('#gid').value=prefs.gid||'';gStatus();$('#gru').textContent=gRedirectUri();loadGIS().then(()=>gPrepare()).catch(()=>{});$('#cu').value=cfg.url||'';$('#ck').value=cfg.key||'';encUI();$('#atx').checked=!!prefs.autoTx;$('#atidy').checked=prefs.autoTidy!==false;$('#aspoken').checked=!!prefs.spoken;$('#ss').textContent='';$('#ov').hidden=false;$('#cu').focus()}
 $('#gear').onclick=openSettings;$('#cl').onclick=()=>{$('#ov').hidden=true};
 $('#ov').onclick=e=>{if(e.target.id==='ov')$('#ov').hidden=true};
 $('#atx').onchange=e=>{prefs.autoTx=e.target.checked;wr(PKEY,prefs)};
+$('#atidy').onchange=e=>{prefs.autoTidy=e.target.checked;wr(PKEY,prefs)};
+$('#aspoken').onchange=e=>{prefs.spoken=e.target.checked;wr(PKEY,prefs)};
 $('#csave').onclick=async()=>{
   cfg={url:$('#cu').value.trim(),key:$('#ck').value.trim()};wr(CKEY,cfg);const s=$('#ss');
   if(!cfg.url||!cfg.key){s.textContent='Enter both the sync address and the key.';s.className='st bad';return}
@@ -772,7 +1080,7 @@ function tick(){const d=new Date();$('#clock').textContent=d.toLocaleDateString(
 tick();setInterval(tick,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&synced())syncNow()});
 addEventListener('online',()=>{if(synced())syncNow()});
-go('list');render();synced()?(setSync(dirty.size?'pend':'ok'),syncNow()):setSync('off','Open Settings to connect sync');
+handlePairHash();go('list');render();if(gBack){openSettings();gStatus('Signed in to Google. Tap Back up now.','ok')}synced()?(setSync(dirty.size?'pend':'ok'),syncNow()):setSync('off','Open Settings to connect sync');
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 </script></body></html>
